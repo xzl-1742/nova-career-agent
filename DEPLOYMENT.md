@@ -62,7 +62,7 @@ npx vercel --prod
 ## 5. 部署后验收
 
 - 首页显示 NOVA。
-- `/profile` 可以填写画像或上传 PDF / Word 简历。
+- `/profile` 可以填写画像或上传 PDF / Word 简历，单文件不超过 4MB。
 - `/result` 可以展示职业报告。
 - `/resume` 可以展示简历建议。
 - `/roadmap` 可以展示 4 周学习路径。
