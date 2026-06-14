@@ -5,6 +5,9 @@ import { analysisContentSchema } from "@/lib/schemas/analysis";
 import { studentProfileInputSchema } from "@/lib/schemas/profile";
 import type { AnalysisResult } from "@/lib/types/analysis";
 
+export const runtime = "nodejs";
+export const maxDuration = 30;
+
 const assistantRequestSchema = z.object({
   message: z.string().trim().min(1).max(500),
   pathname: z.string().trim().min(1).max(120),

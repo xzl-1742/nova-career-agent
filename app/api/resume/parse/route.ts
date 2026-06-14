@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { parseResumeToProfile } from "@/lib/deepseek/resume-parser";
 
+export const runtime = "nodejs";
+export const maxDuration = 30;
+
 const requestSchema = z.object({
   resumeText: z.string().trim().min(20).max(20000),
 });

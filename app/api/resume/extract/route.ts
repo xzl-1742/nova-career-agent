@@ -6,8 +6,9 @@ import { pathToFileURL } from "node:url";
 import WordExtractor from "word-extractor";
 
 export const runtime = "nodejs";
+export const maxDuration = 30;
 
-const MAX_FILE_SIZE = 8 * 1024 * 1024;
+const MAX_FILE_SIZE = 4 * 1024 * 1024;
 const PDF_WORKER_PATH = pathToFileURL(
   join(process.cwd(), "node_modules", "pdf-parse", "dist", "pdf-parse", "esm", "pdf.worker.mjs"),
 ).href;
@@ -31,7 +32,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error: "FILE_TOO_LARGE",
-          message: "文件不能超过 8MB，请压缩后再上传。",
+          message: "文件不能超过 4MB，请压缩后再上传。",
         },
         { status: 413 },
       );
