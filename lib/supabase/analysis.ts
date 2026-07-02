@@ -1,4 +1,5 @@
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { ensureAnonymousSession } from "@/lib/supabase/client";
+import { getAnalysisStorageStatus } from "@/lib/storage/analysis";
 import type {
   ActionPlan,
   AnalysisResult,
@@ -19,21 +20,25 @@ export type AnalysisHistoryItem = {
   id: string;
   createdAt: string;
   source: AnalysisSource;
+  storage: "cloud" | "local";
   headline: string;
   topDirection: string;
   targetSummary: string;
 };
 
 export async function saveAnalysisToSupabase(profile: StudentProfileInput, result: AnalysisResult) {
-  const supabase = getSupabaseBrowserClient();
+  const session = await ensureAnonymousSession();
 
-  if (!supabase) {
+  if (!session) {
     return null;
   }
+
+  const { client: supabase, userId } = session;
 
   const { data: profileRow, error: profileError } = await supabase
     .from("student_profiles")
     .insert({
+      user_id: userId,
       visitor_id: result.visitorId,
       display_name: profile.displayName,
       school: profile.school,
@@ -59,6 +64,7 @@ export async function saveAnalysisToSupabase(profile: StudentProfileInput, resul
   const { data: resultRow, error: resultError } = await supabase
     .from("analysis_results")
     .insert({
+      user_id: userId,
       visitor_id: result.visitorId,
       profile_id: profileRow.id,
       source: result.source,
@@ -81,11 +87,13 @@ export async function saveAnalysisToSupabase(profile: StudentProfileInput, resul
 }
 
 export async function getAnalysisResultFromSupabase(id: string) {
-  const supabase = getSupabaseBrowserClient();
+  const session = await ensureAnonymousSession();
 
-  if (!supabase) {
+  if (!session) {
     return null;
   }
+
+  const { client: supabase } = session;
 
   const { data: resultRow, error: resultError } = await supabase
     .from("analysis_results")
@@ -111,11 +119,13 @@ export async function getAnalysisResultFromSupabase(id: string) {
 }
 
 export async function listAnalysisHistoryFromSupabase(visitorId: string) {
-  const supabase = getSupabaseBrowserClient();
+  const session = await ensureAnonymousSession();
 
-  if (!supabase) {
+  if (!session) {
     return [];
   }
+
+  const { client: supabase } = session;
 
   const { data, error } = await supabase
     .from("analysis_results")
@@ -144,6 +154,7 @@ export function mapLocalAnalysisHistory(result: AnalysisResult): AnalysisHistory
     id: result.id,
     createdAt: result.createdAt,
     source: result.source,
+    storage: getAnalysisStorageStatus(result.id)?.status ?? "local",
     headline: result.profileSummary.headline,
     topDirection: result.jobMatches[0]?.title ?? "暂未生成方向",
     targetSummary: result.profile.targetRoles.join("、") || result.profile.targetIndustry,
@@ -164,6 +175,7 @@ function mapHistoryItem(row: {
     id: row.id,
     createdAt: row.created_at,
     source: row.source,
+    storage: "cloud",
     headline: summary.headline,
     topDirection: jobMatches[0]?.title ?? "暂未生成方向",
     targetSummary: summary.tags?.slice(0, 3).join("、") || "学生画像分析",

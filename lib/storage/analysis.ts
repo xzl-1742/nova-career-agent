@@ -5,8 +5,16 @@ const VISITOR_ID_KEY = "visitor_id";
 const LATEST_ANALYSIS_RESULT_ID_KEY = "latest_analysis_result_id";
 const MOCK_ANALYSIS_RESULTS_KEY = "mock_analysis_results";
 const LATEST_PROFILE_KEY = "latest_profile";
+const ANALYSIS_STORAGE_STATUS_KEY = "analysis_storage_status";
 
 type MockAnalysisStore = Record<string, AnalysisResult>;
+export type AnalysisStorageStatus = "cloud" | "local";
+export type AnalysisStorageStatusEntry = {
+  id: string;
+  status: AnalysisStorageStatus;
+  updatedAt: string;
+};
+type AnalysisStorageStatusStore = Record<string, AnalysisStorageStatusEntry>;
 
 export function getOrCreateVisitorId() {
   const existing = getVisitorId();
@@ -30,6 +38,26 @@ export function saveLatestAnalysisResultId(id: string) {
 
 export function getLatestAnalysisResultId() {
   return readString(LATEST_ANALYSIS_RESULT_ID_KEY);
+}
+
+export function saveAnalysisStorageStatus(id: string, status: AnalysisStorageStatus) {
+  const store = getAnalysisStorageStatusStore();
+  store[id] = {
+    id,
+    status,
+    updatedAt: new Date().toISOString(),
+  };
+  writeJson(ANALYSIS_STORAGE_STATUS_KEY, store);
+}
+
+export function getAnalysisStorageStatus(id?: string | null) {
+  const targetId = id ?? getLatestAnalysisResultId();
+
+  if (!targetId) {
+    return null;
+  }
+
+  return getAnalysisStorageStatusStore()[targetId] ?? null;
 }
 
 export function saveLatestProfile(profile: StudentProfileInput) {
@@ -68,6 +96,10 @@ export function createLocalAnalysisResultId() {
 
 function getMockStore(): MockAnalysisStore {
   return readJson<MockAnalysisStore>(MOCK_ANALYSIS_RESULTS_KEY) ?? {};
+}
+
+function getAnalysisStorageStatusStore(): AnalysisStorageStatusStore {
+  return readJson<AnalysisStorageStatusStore>(ANALYSIS_STORAGE_STATUS_KEY) ?? {};
 }
 
 function canUseStorage() {

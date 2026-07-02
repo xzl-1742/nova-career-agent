@@ -7,7 +7,9 @@ import {
   BookOpenCheck,
   Bot,
   BriefcaseBusiness,
+  Cloud,
   FileText,
+  HardDrive,
   Lightbulb,
   ListChecks,
   Radar,
@@ -19,12 +21,14 @@ import {
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { loadAnalysisResult } from "@/lib/data/analysis";
+import { getAnalysisStorageStatus, type AnalysisStorageStatus } from "@/lib/storage/analysis";
 import type { AnalysisResult, JobMatch } from "@/lib/types/analysis";
 
 export function ResultPage() {
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [activeLens, setActiveLens] = useState<InsightLens>("strengths");
+  const [storageStatus, setStorageStatus] = useState<AnalysisStorageStatus | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -36,6 +40,7 @@ export function ResultPage() {
 
       if (active) {
         setAnalysis(result);
+        setStorageStatus(resolveStorageStatus(result));
         setLoaded(true);
       }
     }
@@ -90,6 +95,8 @@ export function ResultPage() {
           </div>
         </div>
 
+        <StorageStatusBanner status={storageStatus} />
+
         <section className="surface-lift mt-6 rounded-lg p-5">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-md bg-ink text-cyan">
@@ -137,6 +144,29 @@ export function ResultPage() {
   );
 }
 
+function StorageStatusBanner({ status }: { status: AnalysisStorageStatus | null }) {
+  const isCloud = status === "cloud";
+  const Icon = isCloud ? Cloud : HardDrive;
+
+  return (
+    <section className="mt-4 rounded-lg border border-[#d4af37]/20 bg-[#0d0b08]/72 px-4 py-3 text-sm text-[#d9cfb2] shadow-sm">
+      <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+        <div className="flex items-center gap-2">
+          <Icon className="h-4 w-4 text-[#f2d675]" />
+          <span className="font-semibold text-[#f8f1df]">
+            {isCloud ? "云端已保存" : "本地兜底保存"}
+          </span>
+        </div>
+        <p className="leading-6">
+          {isCloud
+            ? "本次方案已通过匿名会话写入 Supabase，刷新后仍可在历史记录查看。"
+            : "当前使用浏览器本地历史记录兜底；配置 Supabase 后会自动切换到云端保存。"}
+        </p>
+      </div>
+    </section>
+  );
+}
+
 function ResultLoading() {
   return (
     <main className="flex flex-1 items-center justify-center px-6 py-20">
@@ -146,6 +176,20 @@ function ResultLoading() {
       </div>
     </main>
   );
+}
+
+function resolveStorageStatus(result: AnalysisResult | null): AnalysisStorageStatus | null {
+  if (!result) {
+    return null;
+  }
+
+  const savedStatus = getAnalysisStorageStatus(result.id)?.status;
+
+  if (savedStatus) {
+    return savedStatus;
+  }
+
+  return result.id.startsWith("analysis_") ? "local" : "cloud";
 }
 
 function ResultEmpty() {

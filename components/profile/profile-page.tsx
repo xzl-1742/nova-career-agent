@@ -23,11 +23,14 @@ import { generateMockAnalysis } from "@/lib/mock/analyze";
 import { studentProfileFormSchema, normalizeProfileForm } from "@/lib/schemas/profile";
 import {
   getOrCreateVisitorId,
+  saveAnalysisStorageStatus,
   saveLatestAnalysisResultId,
   saveLatestProfile,
   saveMockAnalysisResult,
 } from "@/lib/storage/analysis";
+import { saveAnalysisToSupabase } from "@/lib/supabase/analysis";
 import type { AnalysisResult } from "@/lib/types/analysis";
+import type { AnalysisStorageStatus } from "@/lib/storage/analysis";
 import type { StudentProfileFormValues, StudentProfileInput } from "@/lib/types/profile";
 
 type AnalyzeApiResponse = {
@@ -145,10 +148,16 @@ export function ProfilePage() {
       fillDemoProfile();
     }
 
+    function handleGenerateDemoProfile() {
+      void generateDemoProfile();
+    }
+
     window.addEventListener("nova:fill-demo-profile", handleFillDemoProfile);
+    window.addEventListener("nova:generate-demo-profile", handleGenerateDemoProfile);
 
     return () => {
       window.removeEventListener("nova:fill-demo-profile", handleFillDemoProfile);
+      window.removeEventListener("nova:generate-demo-profile", handleGenerateDemoProfile);
     };
   }, []);
 
@@ -193,6 +202,11 @@ export function ProfilePage() {
     applyProfileDraft(demoProfileValues, "NOVA 已填入一份示例画像，你可以直接点击生成职业成长方案。");
   }
 
+  async function generateDemoProfile() {
+    applyProfileDraft(demoProfileValues);
+    await generateCareerPlan(demoProfileValues);
+  }
+
   function handleResumeApply(values: StudentProfileFormValues) {
     applyProfileDraft(values, "NOVA 已从简历识别并填入画像，你可以检查后生成职业成长方案。");
   }
@@ -233,31 +247,31 @@ export function ProfilePage() {
       const visitorId = getOrCreateVisitorId();
       saveLatestProfile(structuredProfile);
       const analysisResponse = await requestCareerAnalysis(structuredProfile, visitorId);
-      const analysisResult = analysisResponse.result;
+      const { analysisResult, storageStatus } = await persistAnalysisResult(
+        structuredProfile,
+        analysisResponse.result,
+      );
 
       saveMockAnalysisResult(analysisResult);
       saveLatestAnalysisResultId(analysisResult.id);
+      saveAnalysisStorageStatus(analysisResult.id, storageStatus);
 
       setProfilePreview(structuredProfile);
-      setSubmitMessage(
-        analysisResponse.fallbackUsed
-          ? "分析服务响应较慢，已先生成一份职业成长建议。"
-          : analysisResponse.persisted
-            ? "职业成长方案已生成并保存到历史记录。"
-            : "职业成长方案已生成，可以继续查看结果。",
-      );
+      setSubmitMessage(buildSubmitMessage(analysisResponse.fallbackUsed, storageStatus));
       router.push(`/result?id=${analysisResult.id}`);
     } catch (error) {
       try {
         const visitorId = getOrCreateVisitorId();
         const fallbackResult = generateMockAnalysis(structuredProfile, visitorId);
+        const { analysisResult, storageStatus } = await persistAnalysisResult(structuredProfile, fallbackResult);
 
         saveLatestProfile(structuredProfile);
-        saveMockAnalysisResult(fallbackResult);
-        saveLatestAnalysisResultId(fallbackResult.id);
+        saveMockAnalysisResult(analysisResult);
+        saveLatestAnalysisResultId(analysisResult.id);
+        saveAnalysisStorageStatus(analysisResult.id, storageStatus);
         setProfilePreview(structuredProfile);
-        setSubmitMessage("分析服务响应较慢，已先生成一份职业成长建议。");
-        router.push(`/result?id=${fallbackResult.id}`);
+        setSubmitMessage(buildSubmitMessage(true, storageStatus));
+        router.push(`/result?id=${analysisResult.id}`);
       } catch {
         console.error("Local fallback failed.", error);
         setProfilePreview(null);
@@ -594,6 +608,42 @@ async function requestCareerAnalysis(profile: StudentProfileInput, visitorId: st
   }
 
   return payload;
+}
+
+async function persistAnalysisResult(profile: StudentProfileInput, result: AnalysisResult) {
+  try {
+    const remoteResult = await saveAnalysisToSupabase(profile, result);
+
+    if (remoteResult) {
+      return {
+        analysisResult: remoteResult,
+        storageStatus: "cloud" as AnalysisStorageStatus,
+      };
+    }
+  } catch (error) {
+    console.warn("Supabase browser save failed; using local history fallback.", error);
+  }
+
+  return {
+    analysisResult: result,
+    storageStatus: "local" as AnalysisStorageStatus,
+  };
+}
+
+function buildSubmitMessage(fallbackUsed: boolean, storageStatus: AnalysisStorageStatus) {
+  if (fallbackUsed && storageStatus === "cloud") {
+    return "分析服务响应较慢，已生成基础建议并保存到云端历史记录。";
+  }
+
+  if (fallbackUsed) {
+    return "分析服务响应较慢，已生成基础建议，并使用本地历史记录兜底。";
+  }
+
+  if (storageStatus === "cloud") {
+    return "职业成长方案已生成，并保存到云端历史记录。";
+  }
+
+  return "职业成长方案已生成，并保存到本地历史记录兜底。";
 }
 
 function splitSkillText(value = "") {

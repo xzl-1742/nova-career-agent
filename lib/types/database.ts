@@ -13,6 +13,7 @@ export type Database = {
         Row: {
           id: string;
           created_at: string;
+          user_id: string | null;
           visitor_id: string;
           display_name: string;
           school: string;
@@ -31,6 +32,7 @@ export type Database = {
         Insert: {
           id?: string;
           created_at?: string;
+          user_id?: string | null;
           visitor_id: string;
           display_name: string;
           school: string;
@@ -49,6 +51,7 @@ export type Database = {
         Update: {
           id?: string;
           created_at?: string;
+          user_id?: string | null;
           visitor_id?: string;
           display_name?: string;
           school?: string;
@@ -70,6 +73,7 @@ export type Database = {
         Row: {
           id: string;
           created_at: string;
+          user_id: string | null;
           visitor_id: string;
           profile_id: string;
           source: "mock" | "deepseek";
@@ -84,6 +88,7 @@ export type Database = {
         Insert: {
           id?: string;
           created_at?: string;
+          user_id?: string | null;
           visitor_id: string;
           profile_id: string;
           source: "mock" | "deepseek";
@@ -98,6 +103,7 @@ export type Database = {
         Update: {
           id?: string;
           created_at?: string;
+          user_id?: string | null;
           visitor_id?: string;
           profile_id?: string;
           source?: "mock" | "deepseek";

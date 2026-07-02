@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { runDeepSeekCareerAgent } from "@/lib/deepseek/analyze";
 import { generateMockAnalysis } from "@/lib/mock/analyze";
 import { studentProfileInputSchema } from "@/lib/schemas/profile";
-import { saveAnalysisToSupabase } from "@/lib/supabase/analysis";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -36,26 +35,13 @@ export async function POST(request: Request) {
       analysisResult = generateMockAnalysis(profile, visitorId);
     }
 
-    let persisted = false;
-
-    try {
-      const remoteResult = await saveAnalysisToSupabase(profile, analysisResult);
-
-      if (remoteResult) {
-        analysisResult = remoteResult;
-        persisted = true;
-      }
-    } catch (error) {
-      console.warn("Supabase save failed in /api/analyze.", error);
-    }
-
     return NextResponse.json({
       result: analysisResult,
       analysisResultId: analysisResult.id,
       source: analysisResult.source,
       fallbackUsed,
       fallbackReason,
-      persisted,
+      persisted: false,
     });
   } catch {
     return NextResponse.json(

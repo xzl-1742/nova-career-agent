@@ -22,7 +22,7 @@ export function NovaPortrait({ active = false, className, size = "md" }: NovaPor
         fill
         sizes={size === "lg" ? "144px" : size === "md" ? "96px" : "56px"}
         className="object-cover [object-position:18%_48%]"
-        priority={size === "lg"}
+        priority
       />
     </div>
   );

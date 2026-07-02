@@ -4,7 +4,9 @@ import {
   AlertCircle,
   ArrowRight,
   Clock3,
+  Cloud,
   FileClock,
+  HardDrive,
   RefreshCw,
   Sparkles,
   Target,
@@ -134,6 +136,10 @@ function HistoryList({ items }: { items: AnalysisHistoryItem[] }) {
                   <span className="rounded-full border border-[#d4af37]/24 bg-[#d4af37]/10 px-3 py-1 text-xs font-semibold text-[#f2d675]">
                     职业方案
                   </span>
+                  <StorageBadge storage={item.storage} />
+                  <span className="rounded-full border border-border bg-black/15 px-3 py-1 text-xs font-medium text-muted">
+                    {item.source === "deepseek" ? "DeepSeek 分析" : "演示兜底"}
+                  </span>
                   <span className="inline-flex items-center gap-1 text-xs text-muted">
                     <Clock3 className="h-3.5 w-3.5" />
                     {formatDateTime(item.createdAt)}
@@ -157,6 +163,18 @@ function HistoryList({ items }: { items: AnalysisHistoryItem[] }) {
         ))}
       </div>
     </section>
+  );
+}
+
+function StorageBadge({ storage }: { storage: AnalysisHistoryItem["storage"] }) {
+  const isCloud = storage === "cloud";
+  const Icon = isCloud ? Cloud : HardDrive;
+
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full border border-cyan-300/18 bg-cyan-300/10 px-3 py-1 text-xs font-medium text-cyan-100">
+      <Icon className="h-3.5 w-3.5" />
+      {isCloud ? "云端已保存" : "本地兜底"}
+    </span>
   );
 }
 
